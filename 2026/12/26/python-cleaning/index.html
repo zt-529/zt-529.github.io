@@ -1,0 +1,1682 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Python 数据清洗实践记录 | 劳动教育课程博客</title><meta name="author" content="张子腾"><meta name="copyright" content="张子腾"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="用 Python&#x2F;Pandas 清洗 96,398 行上海餐饮数据，记录去重、0 值中位数填补、坐标过滤到 64,029 行的全过程。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Python 数据清洗实践记录">
+<meta property="og:url" content="https://zt-529.github.io/2026/12/26/python-cleaning/index.html">
+<meta property="og:site_name" content="劳动教育课程博客">
+<meta property="og:description" content="用 Python&#x2F;Pandas 清洗 96,398 行上海餐饮数据，记录去重、0 值中位数填补、坐标过滤到 64,029 行的全过程。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://zt-529.github.io/images/cover-python.jpg">
+<meta property="article:published_time" content="2026-12-26T03:30:00.000Z">
+<meta property="article:modified_time" content="2026-12-26T11:32:19.249Z">
+<meta property="article:author" content="张子腾">
+<meta property="article:tag" content="Python">
+<meta property="article:tag" content="劳动教育">
+<meta property="article:tag" content="数据清洗">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://zt-529.github.io/images/cover-python.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Python 数据清洗实践记录",
+  "url": "https://zt-529.github.io/2026/12/26/python-cleaning/",
+  "image": "https://zt-529.github.io/images/cover-python.jpg",
+  "datePublished": "2026-12-26T03:30:00.000Z",
+  "dateModified": "2026-12-26T11:32:19.249Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "张子腾",
+      "url": "https://zt-529.github.io"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/images/favicon.png"><link rel="canonical" href="https://zt-529.github.io/2026/12/26/python-cleaning/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="stylesheet" href="/css/index.css?v=5.7.3"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        try {
+          const data = { value }
+
+          if (ttl != null) {
+            data.expiry = Date.now() + ttl * 86400000
+          }
+
+          localStorage.setItem(key, JSON.stringify(data))
+        } catch (e) {
+          console.error(e)
+        }
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":true},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.1/dist/infinitegrid.min.js',
+    buttonText: '加载更多',
+    errorText: '画廊加载失败'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'Python 数据清洗实践记录',
+  isHighlightShrink: false,
+  isToc: false,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/custom.css"><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/images/avatar.png" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">3</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">7</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">2</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-address-card"></i><span> 关于</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(/images/cover-python.jpg);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><img class="site-icon" src="/images/favicon.png" alt="Logo"><span class="site-name">劳动教育课程博客</span></a><a class="nav-page-title" href="/"><span class="site-name">Python 数据清洗实践记录</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-address-card"></i><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">Python 数据清洗实践记录</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="fa-fw post-meta-icon far fa-calendar-alt"></i><span class="post-meta-label">发表于</span><time datetime="2026-12-26T03:30:00.000Z" title="发表于 2026-12-26 11:30:00">2026-12-26</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E6%95%B0%E6%8D%AE%E5%AE%9E%E8%B7%B5/">数据实践</a></span></div><div class="meta-secondline"></div></div></div></header><main class="layout hide-aside" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><p>这份实践对应课程的数据清洗任务。我拿到的原始文件是 <code>上海餐饮数据.csv</code>，清洗脚本为 <code>result.py</code>，运行环境是 Windows 10&#x2F;11、Python 3.13、pandas 3.1.2 与 NumPy。整份脚本坚持两条底线：<strong>不覆盖原始数据</strong>（读入后立即 <code>df = df_raw.copy()</code>），所有规则都写在代码注释里，做到每一步“为什么这样处理”都能解释清楚。下面按 <code>result.py</code> 的六个任务记录实际清洗过程，文末列出真实导出的清洗前后各前 50 行数据。</p>
+<p><img src="/images/clean-flow.png" alt="数据清洗各阶段流程与真实行数"></p>
+<h2 id="一、数据清洗过程"><a href="#一、数据清洗过程" class="headerlink" title="一、数据清洗过程"></a>一、数据清洗过程</h2><h3 id="1-读取数据与初步探查（对应-result-py-第-121–129-行核心语句）"><a href="#1-读取数据与初步探查（对应-result-py-第-121–129-行核心语句）" class="headerlink" title="1. 读取数据与初步探查（对应 result.py 第 121–129 行核心语句）"></a>1. 读取数据与初步探查（对应 <code>result.py</code> 第 121–129 行核心语句）</h3><p>用 <code>encoding=&quot;utf-8-sig&quot;</code> 读取 CSV（原始文件带 BOM 头，这样写可以避免第一列列名混入不可见字符），随即复制数据副本再操作。初步探查得到的真实结果是：</p>
+<ul>
+<li>原始数据共 <strong>96,398 行 × 12 列</strong>。字段依次为 <code>类别</code>、<code>行政区</code>、<code>点评数</code>、<code>口味</code>、<code>环境</code>、<code>服务</code>、<code>人均消费</code>、<code>城市</code>、<code>Lng</code>、<code>Lat</code>、<code>Unnamed: 10</code>、<code>Unnamed: 11</code>。</li>
+<li>缺失值分布很不均匀：<code>类别</code> 缺 <strong>140</strong> 个、<code>行政区</code> 缺 <strong>143</strong> 个，<code>Unnamed: 10</code> 和 <code>Unnamed: 11</code> 各缺 <strong>96,398</strong> 个（即两列 100% 全空），其余列缺失数为 0。</li>
+<li>全字段完全重复的记录有 <strong>18,714 行</strong>；<code>城市</code> 列 96,398 行全部是 <code>上海市</code>，没有任何组内区分度。同时检查前 5 行还能发现 <code>行政区</code> 存在类似“ 浦东新区”的前导空格。</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">df_raw = pd.<span class="title function_ invoke__">read_csv</span>(csv_in, encoding=<span class="string">&quot;utf-8-sig&quot;</span>)</span><br><span class="line">df = df_raw.<span class="title function_ invoke__">copy</span>()  <span class="comment"># 创建数据副本，保留原始数据不被修改</span></span><br><span class="line">rows_raw = <span class="built_in">len</span>(df)</span><br></pre></td></tr></table></figure>
+
+<h3 id="2-无效字段与格式处理（对应-result-py-第-132–137-行）"><a href="#2-无效字段与格式处理（对应-result-py-第-132–137-行）" class="headerlink" title="2. 无效字段与格式处理（对应 result.py 第 132–137 行）"></a>2. 无效字段与格式处理（对应 <code>result.py</code> 第 132–137 行）</h3><p>探查之后先处理“没用的列”和“不干净的格式”：<code>Unnamed: 10</code>、<code>Unnamed: 11</code> 两列全空，保留只会干扰后续统计，用 <code>dropna(axis=1, how=&quot;all&quot;)</code> 删掉；<code>城市</code> 列恒为“上海市”，删掉不影响组内差异分析；<code>行政区</code> 用 <code>.str.strip()</code> 去掉首尾空格（该方法对 <code>NaN</code> 保持原样，不会把缺失值变成字符串 <code>&#39;nan&#39;</code>）。</p>
+<p>本步处理完行数仍是 <strong>96,398 行</strong>（与原始相比变化 <strong>0 行</strong>），列数从 12 列减为 <strong>9 列</strong>。行数没变是因为本步只动列结构、不动样本行。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">df = df.<span class="title function_ invoke__">dropna</span>(axis=<span class="number">1</span>, how=<span class="string">&quot;all&quot;</span>)  <span class="comment"># 删除两列全空的无用列</span></span><br><span class="line"><span class="keyword">if</span> <span class="string">&quot;城市&quot;</span> <span class="keyword">in</span> df.<span class="property">columns</span>:</span><br><span class="line">    <span class="comment"># 城市列全为“上海市”，属常量列，无区分度，删除</span></span><br><span class="line">    df = df.<span class="title function_ invoke__">drop</span>(columns=[<span class="string">&quot;城市&quot;</span>])</span><br><span class="line"><span class="comment"># 对行政区去除前后空格（保持缺失值仍为缺失，不转成字符串 &#x27;nan&#x27;）</span></span><br><span class="line">df[<span class="string">&quot;行政区&quot;</span>] = df[<span class="string">&quot;行政区&quot;</span>].<span class="property">str</span>.<span class="title function_ invoke__">strip</span>()</span><br></pre></td></tr></table></figure>
+
+<h3 id="3-重复数据处理：两轮去重（对应-result-py-第-144–157-行）"><a href="#3-重复数据处理：两轮去重（对应-result-py-第-144–157-行）" class="headerlink" title="3. 重复数据处理：两轮去重（对应 result.py 第 144–157 行）"></a>3. 重复数据处理：两轮去重（对应 <code>result.py</code> 第 144–157 行）</h3><p>去重分两轮，不能只做一次 <code>drop_duplicates()</code>：</p>
+<ol>
+<li><strong>全字段精确去重</strong>：<code>df.drop_duplicates()</code> 删除 12→9 列口径下所有字段都一样的重复行，行数从 96,398 行降到 <strong>77,684 行</strong>，共删掉 <strong>18,714 行</strong>，与任务 1 探查的重复数完全对上。</li>
+<li><strong>业务维度去重</strong>：真实业务里，同一家店可能在不同时间被重复录入、点评数或评分略有差异，不能因部分数值不同就当成两家店。这里选 <code>[&#39;类别&#39;, &#39;行政区&#39;, &#39;Lng&#39;, &#39;Lat&#39;]</code> 四个字段联合判重（同一行政区、同一坐标、同一业态基本指向同一门店）。为了在重复组里留下信息更全的那条，我新增 <code>_valid_count = df.notna().sum(axis=1)</code> 统计每行非空字段数，按降序做<strong>稳定排序</strong> <code>kind=&quot;mergesort&quot;</code>（完整度相同时保持原始先后顺序，结果可复现），再 <code>drop_duplicates(..., keep=&quot;first&quot;)</code>。这一步又删掉 <strong>13,531 行</strong>，剩 <strong>64,153 行</strong>，最后删掉辅助列 <code>_valid_count</code>。</li>
+</ol>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">n_before_exact = <span class="built_in">len</span>(df)</span><br><span class="line">df = df.<span class="title function_ invoke__">drop_duplicates</span>()  <span class="comment"># 删除全字段完全重复行</span></span><br><span class="line">n_after_exact = <span class="built_in">len</span>(df)</span><br><span class="line"><span class="comment"># 计算每行非空字段数量作为信息完整度，降序稳定排序后用 keep=&#x27;first&#x27; 保留信息完整记录</span></span><br><span class="line">df[<span class="string">&quot;_valid_count&quot;</span>] = df.<span class="title function_ invoke__">notna</span>().<span class="title function_ invoke__">sum</span>(axis=<span class="number">1</span>)</span><br><span class="line">df = df.<span class="title function_ invoke__">sort_values</span>(<span class="string">&quot;_valid_count&quot;</span>, ascending=<span class="literal">False</span>, kind=<span class="string">&quot;mergesort&quot;</span>)</span><br><span class="line">n_before_biz = <span class="built_in">len</span>(df)</span><br><span class="line">df = df.<span class="title function_ invoke__">drop_duplicates</span>(subset=[<span class="string">&quot;类别&quot;</span>, <span class="string">&quot;行政区&quot;</span>, <span class="string">&quot;Lng&quot;</span>, <span class="string">&quot;Lat&quot;</span>], keep=<span class="string">&quot;first&quot;</span>)</span><br><span class="line">df = df.<span class="title function_ invoke__">drop</span>(columns=[<span class="string">&quot;_valid_count&quot;</span>])  <span class="comment"># 删除辅助排序列，保持导出字段干净</span></span><br><span class="line">n_after_biz = <span class="built_in">len</span>(df)</span><br></pre></td></tr></table></figure>
+
+<h3 id="4-缺失值与“伪缺失”0-分处理（对应-result-py-第-160–171-行）"><a href="#4-缺失值与“伪缺失”0-分处理（对应-result-py-第-160–171-行）" class="headerlink" title="4. 缺失值与“伪缺失”0 分处理（对应 result.py 第 160–171 行）"></a>4. 缺失值与“伪缺失”0 分处理（对应 <code>result.py</code> 第 160–171 行）</h3><p>这一步把“真缺失”和“假装有值的 0 分”分开处理：</p>
+<ul>
+<li><strong>核心字段缺失直接删行</strong>：<code>类别</code> 和 <code>行政区</code> 是分组统计的核心维度，缺了就无法判断商户属于哪个区、哪一类，且占全量比例很小，因此直接 <code>dropna(subset=[&#39;类别&#39;, &#39;行政区&#39;])</code>。本步删掉 <strong>115 行</strong>，剩 <strong>64,038 行</strong>。</li>
+<li><strong>评分 0 分属于伪缺失</strong>：正常点评口味&#x2F;环境&#x2F;服务一般在 1—10 分区间，出现 <code>0</code> 并不是“真的给了 0 分”，而是没评分时系统填的占位值。如果直接拿 0 去算均值或留着，会严重拉低平均分。所以先把三列各自的 0 值替换成 <code>np.nan</code>：口味、环境、服务<strong>各替换了 12,819 个 0 值</strong>；再分别计算<strong>排除 0 值之后</strong>的中位数，得到口味 <strong>7.30</strong>、环境 <strong>7.20</strong>、服务 <strong>7.30</strong>，用各自中位数 <code>fillna</code> 回填。选<strong>中位数</strong>而不是均值，是因为中位数不受极端高分、低分拉动，更稳健。</li>
+</ul>
+<p>填补完成后行数仍为 <strong>64,038 行</strong>，全表剩余缺失值总数为 <strong>0</strong>。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">n_before_na = <span class="built_in">len</span>(df)</span><br><span class="line">df = df.<span class="title function_ invoke__">dropna</span>(subset=[<span class="string">&quot;类别&quot;</span>, <span class="string">&quot;行政区&quot;</span>])  <span class="comment"># 核心分类字段缺失直接删整行</span></span><br><span class="line">n_after_na = <span class="built_in">len</span>(df)</span><br><span class="line"><span class="keyword">for</span> col <span class="keyword">in</span> [<span class="string">&quot;口味&quot;</span>, <span class="string">&quot;环境&quot;</span>, <span class="string">&quot;服务&quot;</span>]:</span><br><span class="line">    zero_cnt = <span class="built_in">int</span>((df[col] == <span class="number">0</span>).<span class="title function_ invoke__">sum</span>())</span><br><span class="line">    df[col] = df[col].<span class="title function_ invoke__">replace</span>(<span class="number">0</span>, np.<span class="property">nan</span>)  <span class="comment"># 0 分为伪缺失，替换为真正缺失值 np.nan</span></span><br><span class="line">    med = <span class="built_in">float</span>(df[col].<span class="title function_ invoke__">median</span>())  <span class="comment"># 在排除 0 值后计算中位数，避免被伪缺失拉低</span></span><br><span class="line">    df[col] = df[col].<span class="title function_ invoke__">fillna</span>(med)</span><br></pre></td></tr></table></figure>
+
+<h3 id="5-异常值（经纬度范围）过滤（对应-result-py-第-175–181-行）"><a href="#5-异常值（经纬度范围）过滤（对应-result-py-第-175–181-行）" class="headerlink" title="5. 异常值（经纬度范围）过滤（对应 result.py 第 175–181 行）"></a>5. 异常值（经纬度范围）过滤（对应 <code>result.py</code> 第 175–181 行）</h3><p>纬度经度写错很常见（比如小数点错位或别的城市坐标混进来），如果不处理，后面做地图可视化或商圈空间分析就会漂到海上或外省。结合上海实际地理边界，设定合理区间为 <code>Lng</code> 在 <strong>[120.85, 122.12]</strong>、<code>Lat</code> 在 <strong>[30.68, 31.88]</strong> 之间（闭区间，用 <code>between</code> 判断）。过滤前 64,038 行，剔除了 <strong>9 行</strong>越界异常坐标，过滤后得到最终 <strong>64,029 行</strong>，并执行 <code>reset_index(drop=True)</code> 把行索引重置为连续整数，导出时不留多余旧索引。</p>
+<p>最终数据为 <strong>64,029 行 × 9 列</strong>，9 列顺序为：<code>类别、行政区、点评数、口味、环境、服务、人均消费、Lng、Lat</code>。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">n_before_coord = <span class="built_in">len</span>(df)</span><br><span class="line">mask_valid = df[<span class="string">&quot;Lng&quot;</span>].<span class="title function_ invoke__">between</span>(<span class="number">120.85</span>, <span class="number">122.12</span>) &amp; df[<span class="string">&quot;Lat&quot;</span>].<span class="title function_ invoke__">between</span>(<span class="number">30.68</span>, <span class="number">31.88</span>)</span><br><span class="line">df = df.<span class="property">lo</span>c[mask_valid].<span class="title function_ invoke__">copy</span>().<span class="title function_ invoke__">reset_index</span>(drop=<span class="literal">True</span>)</span><br><span class="line">n_after_coord = <span class="built_in">len</span>(df)</span><br></pre></td></tr></table></figure>
+
+<h3 id="6-导出结果与阶段行数核对（对应-result-py-第-184–188-行及-export-xls）"><a href="#6-导出结果与阶段行数核对（对应-result-py-第-184–188-行及-export-xls）" class="headerlink" title="6. 导出结果与阶段行数核对（对应 result.py 第 184–188 行及 export_xls）"></a>6. 导出结果与阶段行数核对（对应 <code>result.py</code> 第 184–188 行及 <code>export_xls</code>）</h3><p>导出时明确写 <code>index=False</code>（不把 DataFrame 行索引写进文件第一列）和 <code>encoding=&quot;utf-8-sig&quot;</code>（带 BOM，用 Excel 双击打开 CSV 时中文不乱码）。另外任务要求同时给出 <code>.xls</code> 文件：本机 pandas 3.1.2 已经移除了内置 <code>xlwt</code> 引擎，直接 <code>to_excel(&quot;xx.xls&quot;)</code> 会报 <code>ValueError: No engine for filetype: &#39;xls&#39;</code>。所以我在 <code>export_xls()</code> 里在安装了 <code>xlwt</code> 时<strong>直接调用 <code>xlwt.Workbook</code> 写入真正的 BIFF8 格式 <code>.xls</code></strong>（64,029 行未超过 <code>.xls</code> 单表 65,535 数据行上限），并加了表头底色和边框；若抽查环境没装 <code>xlwt</code> 只装了 <code>openpyxl</code>，则自动回退导出同名 <code>.xlsx</code>，保证脚本在任何环境都能跑通。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">csv_out = BASE_DIR / <span class="string">&quot;上海餐饮_清洗后.csv&quot;</span></span><br><span class="line">xls_out = BASE_DIR / <span class="string">&quot;上海餐饮_清洗后.xls&quot;</span></span><br><span class="line"><span class="comment"># encoding=&#x27;utf-8-sig&#x27; 带 BOM，防止 Excel 直接打开中文乱码；index=False 不导出多余索引列</span></span><br><span class="line">df.<span class="title function_ invoke__">to_csv</span>(csv_out, index=<span class="literal">False</span>, encoding=<span class="string">&quot;utf-8-sig&quot;</span>)</span><br><span class="line">xls_name = export_xls(df, xls_out)</span><br></pre></td></tr></table></figure>
+
+<p><code>export_xls()</code> 里（<code>result.py</code> 第 58–110 行）用 <code>try: import xlwt</code> 判断环境是否有 <code>xlwt</code>，并用 <code>if len(df) &gt; 65535</code> 显式检查 <code>.xls</code> 单表行数上限。</p>
+<p>跑完脚本，我重新用 pandas 读回 CSV、用 <code>xlrd</code> 读回 <code>.xls</code> 交叉校验：CSV 形状为 <strong>(64029, 9)</strong>，<code>.xls</code> 形状也是 <strong>(64029, 9)</strong>，两者完全一致。各阶段行数汇总如下（单位：行）：</p>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>处理后剩余行数</th>
+<th>较上一步减少行数</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>原始数据</td>
+<td>96,398</td>
+<td>—</td>
+</tr>
+<tr>
+<td>任务 2：删全空列&#x2F;常量列、去空格后</td>
+<td>96,398</td>
+<td>0</td>
+</tr>
+<tr>
+<td>任务 3a：全字段完全去重后</td>
+<td>77,684</td>
+<td>18,714</td>
+</tr>
+<tr>
+<td>任务 3b：四字段业务去重后</td>
+<td>64,153</td>
+<td>13,531</td>
+</tr>
+<tr>
+<td>任务 4：删核心字段缺失行后</td>
+<td>64,038</td>
+<td>115</td>
+</tr>
+<tr>
+<td>任务 5：经纬度异常坐标过滤后（最终）</td>
+<td>64,029</td>
+<td>9</td>
+</tr>
+</tbody></table>
+<h2 id="二、手工与自动化清洗的比较"><a href="#二、手工与自动化清洗的比较" class="headerlink" title="二、手工与自动化清洗的比较"></a>二、手工与自动化清洗的比较</h2><p>这次实践让我把“手工&#x2F;Excel 处理”和“代码自动化处理”放在同一批近十万行数据上做了比较。</p>
+<p><strong>纯人工处理几乎不可行，而且错漏不可控。</strong> 96,398 行数据，光是把 18,714 条全字段重复的行找出来、把四个字段联合判重的组排好序，就不是肉眼能稳定完成的。人连续核对一两个小时后注意力必然下降，前面判重复的尺度和后面会慢慢不一样；更麻烦的是过程不留痕——改了哪一行、删了哪 115 行，事后想复查都找不到依据。人的优势在于第一次接触数据时的“直觉发现”，比如一眼看出行政区前面多了空格、0 分看着不对劲，但把这种发现执行几万次，人是扛不住的。</p>
+<p><strong>Excel 半自动适合小表和抽查，但大表多步操作容易“漏一步”。</strong> 用 Excel 的筛选、排序、“删除重复项”按钮处理几百行很直观，做清洗后的验收也很顺手：把导出的 CSV 拖进 Excel 看几页、筛选空值，马上就能核对。但在 96,398 行规模下，反复筛选排序不仅卡顿，而且按“类别+行政区+经纬度”联合判重还涉及“先按非空字段数降序排、再删重复项保留第一条”的多步组合——中间只要选错一次数据区域、拖错一次公式填充柄，后面所有结果都会跟着错，而且很难发现。<code>.xls</code> 老格式还有单表 65,536 行的硬上限，连原始 96,398 行都装不下，必须转成 <code>.xlsx</code> 或 CSV 才能完整处理。</p>
+<p><strong>Python&#x2F;Pandas 自动化把人的劳动从“机械执行”转移到了“定规则”。</strong> 脚本几秒钟就能跑完六个阶段，每一步打印处理前后行数（96,398 → 77,684 → 64,153 → 64,038 → 64,029），规则透明、可以复现、换一批同结构的数据改一下文件名就能再用。脚本之间互不矛盾、边界条件明确：比如 <code>strip()</code> 不会破坏 <code>NaN</code>、<code>kind=&quot;mergesort&quot;</code> 保证同完整度下顺序稳定。但自动化不等于“全自动不用管”：区间 <code>[120.85, 122.12]</code> 定宽了还是窄了、中位数填 7.20 还是均值填多少、业务去重选哪四个字段，这些都是人拍板的。<strong>合理分工应当是：机器负责大规模、可重复的精确执行，人负责规则设计、业务判断与抽样验收。</strong> 我这次就是这么做的——脚本跑完后，再用人工抽查前后各 50 行样例（见下文两张表）交叉验证结果是否合理。</p>
+<h2 id="三、劳动价值思考"><a href="#三、劳动价值思考" class="headerlink" title="三、劳动价值思考"></a>三、劳动价值思考</h2><p>以前做数据作业，我容易把“清洗”当成跑模型前不得不忍一下的脏活累活，恨不得一行 <code>dropna()</code> 全部删光了事。真正对着 96,398 行餐饮数据一步步做下来，我的想法变了：<strong>数据清洗本身就是一种非常典型的劳动，而且是很考验职业态度的基础脑力劳动。</strong> 它的价值不在于写出几句听起来高级的代码，而在于面对重复、缺漏、假 0 分、越界坐标这些“不体面的细节”时，愿不愿意逐条查清楚成因、给每个取舍一个说得通的理由。</p>
+<p>工具越先进，人的责任反而越往前移。机器几秒就能删掉一万多行数据，删得又快又整齐，可它不知道那 0 分究竟是顾客觉得难吃还是系统占位符——把真正的差评当缺失删掉，结论就会失真。代码执行的是“指令”，而规则背后是劳动者的<strong>经验判断与责任心</strong>。这让我想到劳动教育里常被忽略的一点：很多重要劳动的价值不体现在最后多了一个看得见的产品，而体现在“避免了错误发生”。干净的 64,029 行数据看起来只是少了三万行，可它托住的是后面所有的区域对比、人均消费分析和模型训练结果。数据行业那句“垃圾进，垃圾出”，说的就是这个道理。</p>
+<p>对照 Excel 手工处理和脚本处理，我也更能理解劳动分工与工匠精神的关系。并不是用了代码就比用 Excel 的人“高级”，工具各有适合的规模与场景；真正的差别在于劳动者有没有把流程吃透。用鼠标点三下删除重复项，和写一段带稳定排序、完整度判断的代码，背后下功夫的程度不同，对出错后果的把握也不同。<strong>耐心核对每一个阈值、给每一行注释写清理由、导出后还要重新读回来验一遍行数</strong>，这些看似笨的功夫，其实就是精益求精的劳动态度。将来做数据科学与大数据技术的相关工作，模型和算法会不断换代，但把底层数据如实、严谨、负责任地整理好，这种基本功永远不会过时。</p>
+<h2 id="四、清洗前样例（原始数据前-50-行）"><a href="#四、清洗前样例（原始数据前-50-行）" class="headerlink" title="四、清洗前样例（原始数据前 50 行）"></a>四、清洗前样例（原始数据前 50 行）</h2><p>下表取自<strong>未经任何清洗的原始 <code>上海餐饮数据.csv</code> 前 50 行</strong>，保留全部 12 个原始字段并额外加“序号”列（方便核对行数）。<strong>表头不计入行数，表格序号 1—50 共 50 行</strong>；空单元格标为 <code>（空值）</code>，可以直观看到 <code>Unnamed: 10</code>、<code>Unnamed: 11</code> 两列全空以及个别 <code>行政区</code> 缺失。</p>
+<table>
+<thead>
+<tr>
+<th>序号</th>
+<th>类别</th>
+<th>行政区</th>
+<th>点评数</th>
+<th>口味</th>
+<th>环境</th>
+<th>服务</th>
+<th>人均消费</th>
+<th>城市</th>
+<th>Lng</th>
+<th>Lat</th>
+<th>Unnamed: 10</th>
+<th>Unnamed: 11</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>烧烤</td>
+<td>浦东新区</td>
+<td>176</td>
+<td>8</td>
+<td>8.6</td>
+<td>7.9</td>
+<td>124</td>
+<td>上海市</td>
+<td>121.9678597</td>
+<td>30.88447665</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>2</td>
+<td>美食</td>
+<td>闵行区</td>
+<td>2</td>
+<td>6.1</td>
+<td>6.5</td>
+<td>6.3</td>
+<td>0</td>
+<td>上海市</td>
+<td>121.9677809</td>
+<td>30.88381825</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>3</td>
+<td>粤菜</td>
+<td>浦东新区</td>
+<td>141</td>
+<td>6.7</td>
+<td>7.2</td>
+<td>6.6</td>
+<td>141</td>
+<td>上海市</td>
+<td>121.933142</td>
+<td>30.89322409</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>4</td>
+<td>海鲜</td>
+<td>浦东新区</td>
+<td>76</td>
+<td>7.2</td>
+<td>7.2</td>
+<td>7.3</td>
+<td>148</td>
+<td>上海市</td>
+<td>121.9260623</td>
+<td>30.89986826</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>5</td>
+<td>烧烤</td>
+<td>浦东新区</td>
+<td>600</td>
+<td>7.2</td>
+<td>7.6</td>
+<td>7</td>
+<td>143</td>
+<td>上海市</td>
+<td>121.9258774</td>
+<td>30.90109977</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>6</td>
+<td>本菜</td>
+<td>嘉定区</td>
+<td>69</td>
+<td>8.2</td>
+<td>8.9</td>
+<td>8.4</td>
+<td>66</td>
+<td>上海市</td>
+<td>121.925866</td>
+<td>30.90638367</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>7</td>
+<td>本菜</td>
+<td>嘉定区</td>
+<td>69</td>
+<td>8.2</td>
+<td>8.9</td>
+<td>8.4</td>
+<td>66</td>
+<td>上海市</td>
+<td>121.925866</td>
+<td>30.90638367</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>8</td>
+<td>浙菜</td>
+<td>浦东新区</td>
+<td>21</td>
+<td>7</td>
+<td>7</td>
+<td>6.9</td>
+<td>146</td>
+<td>上海市</td>
+<td>121.9235668</td>
+<td>30.90046394</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>9</td>
+<td>海鲜</td>
+<td>浦东新区</td>
+<td>46</td>
+<td>6.1</td>
+<td>6.2</td>
+<td>6</td>
+<td>77</td>
+<td>上海市</td>
+<td>121.9226238</td>
+<td>30.89948559</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>10</td>
+<td>烧烤</td>
+<td>浦东新区</td>
+<td>4</td>
+<td>6.9</td>
+<td>6.9</td>
+<td>6.9</td>
+<td>0</td>
+<td>上海市</td>
+<td>121.9225918</td>
+<td>30.89900991</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>11</td>
+<td>浙菜</td>
+<td>浦东新区</td>
+<td>54</td>
+<td>7.1</td>
+<td>7.1</td>
+<td>7</td>
+<td>50</td>
+<td>上海市</td>
+<td>121.9225027</td>
+<td>30.90187732</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>12</td>
+<td>快餐</td>
+<td>浦东新区</td>
+<td>50</td>
+<td>6.8</td>
+<td>7</td>
+<td>6.9</td>
+<td>31</td>
+<td>上海市</td>
+<td>121.9220313</td>
+<td>30.89896156</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>13</td>
+<td>西餐</td>
+<td>浦东新区</td>
+<td>1321</td>
+<td>8.5</td>
+<td>8.3</td>
+<td>7.8</td>
+<td>70</td>
+<td>上海市</td>
+<td>121.9218625</td>
+<td>30.89883681</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>14</td>
+<td>西餐</td>
+<td>浦东新区</td>
+<td>1321</td>
+<td>8.5</td>
+<td>8.3</td>
+<td>7.8</td>
+<td>70</td>
+<td>上海市</td>
+<td>121.9218625</td>
+<td>30.89883681</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>15</td>
+<td>西餐</td>
+<td>浦东新区</td>
+<td>636</td>
+<td>7.6</td>
+<td>9.1</td>
+<td>8</td>
+<td>68</td>
+<td>上海市</td>
+<td>121.921295</td>
+<td>30.89840868</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>16</td>
+<td>西餐</td>
+<td>浦东新区</td>
+<td>636</td>
+<td>7.6</td>
+<td>9.1</td>
+<td>8</td>
+<td>68</td>
+<td>上海市</td>
+<td>121.921295</td>
+<td>30.89840868</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>17</td>
+<td>西餐</td>
+<td>浦东新区</td>
+<td>4</td>
+<td>7.1</td>
+<td>7.1</td>
+<td>7.1</td>
+<td>0</td>
+<td>上海市</td>
+<td>121.921241</td>
+<td>30.89865659</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>18</td>
+<td>粤菜</td>
+<td>浦东新区</td>
+<td>1421</td>
+<td>7.4</td>
+<td>7.7</td>
+<td>7.5</td>
+<td>108</td>
+<td>上海市</td>
+<td>121.9211199</td>
+<td>30.90117024</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>19</td>
+<td>料理</td>
+<td>浦东新区</td>
+<td>251</td>
+<td>7.7</td>
+<td>7.4</td>
+<td>7.8</td>
+<td>83</td>
+<td>上海市</td>
+<td>121.9209531</td>
+<td>30.90110145</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>20</td>
+<td>海鲜</td>
+<td>浦东新区</td>
+<td>336</td>
+<td>7.5</td>
+<td>7.5</td>
+<td>7.3</td>
+<td>121</td>
+<td>上海市</td>
+<td>121.9207952</td>
+<td>30.90122055</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>21</td>
+<td>疆菜</td>
+<td>浦东新区</td>
+<td>1</td>
+<td>6.9</td>
+<td>6.9</td>
+<td>6.9</td>
+<td>0</td>
+<td>上海市</td>
+<td>121.9206714</td>
+<td>30.90034319</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>22</td>
+<td>北菜</td>
+<td>浦东新区</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>上海市</td>
+<td>121.9205592</td>
+<td>30.90399516</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>23</td>
+<td>北菜</td>
+<td>浦东新区</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>上海市</td>
+<td>121.9205592</td>
+<td>30.90399516</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>24</td>
+<td>浙菜</td>
+<td>浦东新区</td>
+<td>302</td>
+<td>7.2</td>
+<td>7</td>
+<td>6.8</td>
+<td>75</td>
+<td>上海市</td>
+<td>121.9204545</td>
+<td>30.90105999</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>25</td>
+<td>美食</td>
+<td>浦东新区</td>
+<td>1</td>
+<td>7.2</td>
+<td>6.8</td>
+<td>6.8</td>
+<td>0</td>
+<td>上海市</td>
+<td>121.9204545</td>
+<td>30.90086311</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>26</td>
+<td>快餐</td>
+<td>浦东新区</td>
+<td>10</td>
+<td>7.5</td>
+<td>7.5</td>
+<td>7.6</td>
+<td>0</td>
+<td>上海市</td>
+<td>121.9204375</td>
+<td>30.90050434</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>27</td>
+<td>浙菜</td>
+<td>浦东新区</td>
+<td>243</td>
+<td>7.9</td>
+<td>7.5</td>
+<td>7.3</td>
+<td>64</td>
+<td>上海市</td>
+<td>121.9203087</td>
+<td>30.89958501</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>28</td>
+<td>啡厅</td>
+<td>浦东新区</td>
+<td>121</td>
+<td>6.6</td>
+<td>6.9</td>
+<td>6.6</td>
+<td>55</td>
+<td>上海市</td>
+<td>121.9202718</td>
+<td>30.89926423</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>29</td>
+<td>快餐</td>
+<td>浦东新区</td>
+<td>41</td>
+<td>6.5</td>
+<td>6.5</td>
+<td>6.5</td>
+<td>28</td>
+<td>上海市</td>
+<td>121.9202159</td>
+<td>30.89828986</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>30</td>
+<td>料理</td>
+<td>浦东新区</td>
+<td>62</td>
+<td>7.7</td>
+<td>7.7</td>
+<td>7.7</td>
+<td>92</td>
+<td>上海市</td>
+<td>121.9202128</td>
+<td>30.89952614</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>31</td>
+<td>粤菜</td>
+<td>浦东新区</td>
+<td>115</td>
+<td>6.2</td>
+<td>6.3</td>
+<td>6.4</td>
+<td>77</td>
+<td>上海市</td>
+<td>121.9202088</td>
+<td>30.89910439</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>32</td>
+<td>火锅</td>
+<td>浦东新区</td>
+<td>259</td>
+<td>6.8</td>
+<td>6.9</td>
+<td>6.8</td>
+<td>92</td>
+<td>上海市</td>
+<td>121.9201878</td>
+<td>30.89908143</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>33</td>
+<td>湘菜</td>
+<td>浦东新区</td>
+<td>606</td>
+<td>7.2</td>
+<td>7.3</td>
+<td>7.2</td>
+<td>64</td>
+<td>上海市</td>
+<td>121.920108</td>
+<td>30.89787322</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>34</td>
+<td>浙菜</td>
+<td>浦东新区</td>
+<td>335</td>
+<td>6.9</td>
+<td>7.2</td>
+<td>7.1</td>
+<td>78</td>
+<td>上海市</td>
+<td>121.9197896</td>
+<td>30.9052402</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>35</td>
+<td>啡厅</td>
+<td>浦东新区</td>
+<td>13</td>
+<td>7.5</td>
+<td>7.5</td>
+<td>7.5</td>
+<td>0</td>
+<td>上海市</td>
+<td>121.9178506</td>
+<td>30.88596736</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>36</td>
+<td>本菜</td>
+<td>浦东新区</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>上海市</td>
+<td>121.9176016</td>
+<td>30.88743572</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>37</td>
+<td>美食</td>
+<td>浦东新区</td>
+<td>4</td>
+<td>7.4</td>
+<td>7.2</td>
+<td>7.4</td>
+<td>0</td>
+<td>上海市</td>
+<td>121.9170283</td>
+<td>30.88354151</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>38</td>
+<td>海鲜</td>
+<td>浦东新区</td>
+<td>43</td>
+<td>7.3</td>
+<td>7.3</td>
+<td>7.4</td>
+<td>95</td>
+<td>上海市</td>
+<td>121.9166172</td>
+<td>30.88732165</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>39</td>
+<td>粤菜</td>
+<td>浦东新区</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>上海市</td>
+<td>121.9166053</td>
+<td>30.88634623</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>40</td>
+<td>海鲜</td>
+<td>浦东新区</td>
+<td>9</td>
+<td>7.4</td>
+<td>7.6</td>
+<td>7.6</td>
+<td>0</td>
+<td>上海市</td>
+<td>121.9165933</td>
+<td>30.88731568</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>41</td>
+<td>快餐</td>
+<td>浦东新区</td>
+<td>6</td>
+<td>7.7</td>
+<td>7.4</td>
+<td>7.7</td>
+<td>0</td>
+<td>上海市</td>
+<td>121.9161286</td>
+<td>30.88655751</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>42</td>
+<td>疆菜</td>
+<td>浦东新区</td>
+<td>4</td>
+<td>6</td>
+<td>6</td>
+<td>6</td>
+<td>0</td>
+<td>上海市</td>
+<td>121.9161286</td>
+<td>30.88655751</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>43</td>
+<td>美食</td>
+<td>浦东新区</td>
+<td>19</td>
+<td>7</td>
+<td>6.9</td>
+<td>7</td>
+<td>52</td>
+<td>上海市</td>
+<td>121.9158999</td>
+<td>30.88454487</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>44</td>
+<td>川菜</td>
+<td>浦东新区</td>
+<td>8</td>
+<td>7.2</td>
+<td>7.2</td>
+<td>7.3</td>
+<td>0</td>
+<td>上海市</td>
+<td>121.9158867</td>
+<td>30.88721432</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>45</td>
+<td>火锅</td>
+<td>浦东新区</td>
+<td>483</td>
+<td>8.4</td>
+<td>8.3</td>
+<td>8.4</td>
+<td>94</td>
+<td>上海市</td>
+<td>121.9158867</td>
+<td>30.88721432</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>46</td>
+<td>火锅</td>
+<td>浦东新区</td>
+<td>9</td>
+<td>7.4</td>
+<td>7.1</td>
+<td>7.1</td>
+<td>0</td>
+<td>上海市</td>
+<td>121.9158867</td>
+<td>30.88721432</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>47</td>
+<td>助餐</td>
+<td>浦东新区</td>
+<td>60</td>
+<td>7</td>
+<td>7.7</td>
+<td>7.6</td>
+<td>282</td>
+<td>上海市</td>
+<td>121.9158867</td>
+<td>30.88721432</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>48</td>
+<td>烧烤</td>
+<td>浦东新区</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>上海市</td>
+<td>121.9158867</td>
+<td>30.88721432</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>49</td>
+<td>美食</td>
+<td>浦东新区</td>
+<td>13</td>
+<td>7.5</td>
+<td>7.5</td>
+<td>7.5</td>
+<td>0</td>
+<td>上海市</td>
+<td>121.9158867</td>
+<td>30.88721432</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+<tr>
+<td>50</td>
+<td>啡厅</td>
+<td>浦东新区</td>
+<td>166</td>
+<td>7</td>
+<td>7.6</td>
+<td>6.9</td>
+<td>81</td>
+<td>上海市</td>
+<td>121.9158867</td>
+<td>30.88721432</td>
+<td>（空值）</td>
+<td>（空值）</td>
+</tr>
+</tbody></table>
+<h2 id="五、清洗后样例（清洗后前-50-行）"><a href="#五、清洗后样例（清洗后前-50-行）" class="headerlink" title="五、清洗后样例（清洗后前 50 行）"></a>五、清洗后样例（清洗后前 50 行）</h2><p>下表取自 <code>result.py</code> 实际导出的 <strong><code>上海餐饮_清洗后.csv</code> 前 50 行</strong>，共 <strong>9 个数据字段</strong>，外加“序号”列。<strong>表头不计入行数，表格序号 1—50 共 50 行</strong>。可以看到：<code>Unnamed</code> 列与常量列 <code>城市</code> 已去除，<code>行政区</code> 首尾空格已清理，<code>口味/环境/服务</code> 不再出现 0 分且无空值，坐标均落在上海合理范围内。</p>
+<table>
+<thead>
+<tr>
+<th>序号</th>
+<th>类别</th>
+<th>行政区</th>
+<th>点评数</th>
+<th>口味</th>
+<th>环境</th>
+<th>服务</th>
+<th>人均消费</th>
+<th>Lng</th>
+<th>Lat</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>烧烤</td>
+<td>浦东新区</td>
+<td>176</td>
+<td>8.0</td>
+<td>8.6</td>
+<td>7.9</td>
+<td>124</td>
+<td>121.9678597</td>
+<td>30.88447665</td>
+</tr>
+<tr>
+<td>2</td>
+<td>美食</td>
+<td>闵行区</td>
+<td>2</td>
+<td>6.1</td>
+<td>6.5</td>
+<td>6.3</td>
+<td>0</td>
+<td>121.9677809</td>
+<td>30.88381825</td>
+</tr>
+<tr>
+<td>3</td>
+<td>粤菜</td>
+<td>浦东新区</td>
+<td>141</td>
+<td>6.7</td>
+<td>7.2</td>
+<td>6.6</td>
+<td>141</td>
+<td>121.933142</td>
+<td>30.89322409</td>
+</tr>
+<tr>
+<td>4</td>
+<td>海鲜</td>
+<td>浦东新区</td>
+<td>76</td>
+<td>7.2</td>
+<td>7.2</td>
+<td>7.3</td>
+<td>148</td>
+<td>121.9260623</td>
+<td>30.89986826</td>
+</tr>
+<tr>
+<td>5</td>
+<td>烧烤</td>
+<td>浦东新区</td>
+<td>600</td>
+<td>7.2</td>
+<td>7.6</td>
+<td>7.0</td>
+<td>143</td>
+<td>121.9258774</td>
+<td>30.90109977</td>
+</tr>
+<tr>
+<td>6</td>
+<td>本菜</td>
+<td>嘉定区</td>
+<td>69</td>
+<td>8.2</td>
+<td>8.9</td>
+<td>8.4</td>
+<td>66</td>
+<td>121.925866</td>
+<td>30.90638367</td>
+</tr>
+<tr>
+<td>7</td>
+<td>浙菜</td>
+<td>浦东新区</td>
+<td>21</td>
+<td>7.0</td>
+<td>7.0</td>
+<td>6.9</td>
+<td>146</td>
+<td>121.9235668</td>
+<td>30.90046394</td>
+</tr>
+<tr>
+<td>8</td>
+<td>海鲜</td>
+<td>浦东新区</td>
+<td>46</td>
+<td>6.1</td>
+<td>6.2</td>
+<td>6.0</td>
+<td>77</td>
+<td>121.9226238</td>
+<td>30.89948559</td>
+</tr>
+<tr>
+<td>9</td>
+<td>烧烤</td>
+<td>浦东新区</td>
+<td>4</td>
+<td>6.9</td>
+<td>6.9</td>
+<td>6.9</td>
+<td>0</td>
+<td>121.9225918</td>
+<td>30.89900991</td>
+</tr>
+<tr>
+<td>10</td>
+<td>浙菜</td>
+<td>浦东新区</td>
+<td>54</td>
+<td>7.1</td>
+<td>7.1</td>
+<td>7.0</td>
+<td>50</td>
+<td>121.9225027</td>
+<td>30.90187732</td>
+</tr>
+<tr>
+<td>11</td>
+<td>快餐</td>
+<td>浦东新区</td>
+<td>50</td>
+<td>6.8</td>
+<td>7.0</td>
+<td>6.9</td>
+<td>31</td>
+<td>121.9220313</td>
+<td>30.89896156</td>
+</tr>
+<tr>
+<td>12</td>
+<td>西餐</td>
+<td>浦东新区</td>
+<td>1321</td>
+<td>8.5</td>
+<td>8.3</td>
+<td>7.8</td>
+<td>70</td>
+<td>121.9218625</td>
+<td>30.89883681</td>
+</tr>
+<tr>
+<td>13</td>
+<td>西餐</td>
+<td>浦东新区</td>
+<td>636</td>
+<td>7.6</td>
+<td>9.1</td>
+<td>8.0</td>
+<td>68</td>
+<td>121.921295</td>
+<td>30.89840868</td>
+</tr>
+<tr>
+<td>14</td>
+<td>西餐</td>
+<td>浦东新区</td>
+<td>4</td>
+<td>7.1</td>
+<td>7.1</td>
+<td>7.1</td>
+<td>0</td>
+<td>121.921241</td>
+<td>30.89865659</td>
+</tr>
+<tr>
+<td>15</td>
+<td>粤菜</td>
+<td>浦东新区</td>
+<td>1421</td>
+<td>7.4</td>
+<td>7.7</td>
+<td>7.5</td>
+<td>108</td>
+<td>121.9211199</td>
+<td>30.90117024</td>
+</tr>
+<tr>
+<td>16</td>
+<td>料理</td>
+<td>浦东新区</td>
+<td>251</td>
+<td>7.7</td>
+<td>7.4</td>
+<td>7.8</td>
+<td>83</td>
+<td>121.9209531</td>
+<td>30.90110145</td>
+</tr>
+<tr>
+<td>17</td>
+<td>海鲜</td>
+<td>浦东新区</td>
+<td>336</td>
+<td>7.5</td>
+<td>7.5</td>
+<td>7.3</td>
+<td>121</td>
+<td>121.9207952</td>
+<td>30.90122055</td>
+</tr>
+<tr>
+<td>18</td>
+<td>疆菜</td>
+<td>浦东新区</td>
+<td>1</td>
+<td>6.9</td>
+<td>6.9</td>
+<td>6.9</td>
+<td>0</td>
+<td>121.9206714</td>
+<td>30.90034319</td>
+</tr>
+<tr>
+<td>19</td>
+<td>北菜</td>
+<td>浦东新区</td>
+<td>0</td>
+<td>7.3</td>
+<td>7.2</td>
+<td>7.3</td>
+<td>0</td>
+<td>121.9205592</td>
+<td>30.90399516</td>
+</tr>
+<tr>
+<td>20</td>
+<td>浙菜</td>
+<td>浦东新区</td>
+<td>302</td>
+<td>7.2</td>
+<td>7.0</td>
+<td>6.8</td>
+<td>75</td>
+<td>121.9204545</td>
+<td>30.90105999</td>
+</tr>
+<tr>
+<td>21</td>
+<td>美食</td>
+<td>浦东新区</td>
+<td>1</td>
+<td>7.2</td>
+<td>6.8</td>
+<td>6.8</td>
+<td>0</td>
+<td>121.9204545</td>
+<td>30.90086311</td>
+</tr>
+<tr>
+<td>22</td>
+<td>快餐</td>
+<td>浦东新区</td>
+<td>10</td>
+<td>7.5</td>
+<td>7.5</td>
+<td>7.6</td>
+<td>0</td>
+<td>121.9204375</td>
+<td>30.90050434</td>
+</tr>
+<tr>
+<td>23</td>
+<td>浙菜</td>
+<td>浦东新区</td>
+<td>243</td>
+<td>7.9</td>
+<td>7.5</td>
+<td>7.3</td>
+<td>64</td>
+<td>121.9203087</td>
+<td>30.89958501</td>
+</tr>
+<tr>
+<td>24</td>
+<td>啡厅</td>
+<td>浦东新区</td>
+<td>121</td>
+<td>6.6</td>
+<td>6.9</td>
+<td>6.6</td>
+<td>55</td>
+<td>121.9202718</td>
+<td>30.89926423</td>
+</tr>
+<tr>
+<td>25</td>
+<td>快餐</td>
+<td>浦东新区</td>
+<td>41</td>
+<td>6.5</td>
+<td>6.5</td>
+<td>6.5</td>
+<td>28</td>
+<td>121.9202159</td>
+<td>30.89828986</td>
+</tr>
+<tr>
+<td>26</td>
+<td>料理</td>
+<td>浦东新区</td>
+<td>62</td>
+<td>7.7</td>
+<td>7.7</td>
+<td>7.7</td>
+<td>92</td>
+<td>121.9202128</td>
+<td>30.89952614</td>
+</tr>
+<tr>
+<td>27</td>
+<td>粤菜</td>
+<td>浦东新区</td>
+<td>115</td>
+<td>6.2</td>
+<td>6.3</td>
+<td>6.4</td>
+<td>77</td>
+<td>121.9202088</td>
+<td>30.89910439</td>
+</tr>
+<tr>
+<td>28</td>
+<td>火锅</td>
+<td>浦东新区</td>
+<td>259</td>
+<td>6.8</td>
+<td>6.9</td>
+<td>6.8</td>
+<td>92</td>
+<td>121.9201878</td>
+<td>30.89908143</td>
+</tr>
+<tr>
+<td>29</td>
+<td>湘菜</td>
+<td>浦东新区</td>
+<td>606</td>
+<td>7.2</td>
+<td>7.3</td>
+<td>7.2</td>
+<td>64</td>
+<td>121.920108</td>
+<td>30.89787322</td>
+</tr>
+<tr>
+<td>30</td>
+<td>浙菜</td>
+<td>浦东新区</td>
+<td>335</td>
+<td>6.9</td>
+<td>7.2</td>
+<td>7.1</td>
+<td>78</td>
+<td>121.9197896</td>
+<td>30.9052402</td>
+</tr>
+<tr>
+<td>31</td>
+<td>啡厅</td>
+<td>浦东新区</td>
+<td>13</td>
+<td>7.5</td>
+<td>7.5</td>
+<td>7.5</td>
+<td>0</td>
+<td>121.9178506</td>
+<td>30.88596736</td>
+</tr>
+<tr>
+<td>32</td>
+<td>本菜</td>
+<td>浦东新区</td>
+<td>0</td>
+<td>7.3</td>
+<td>7.2</td>
+<td>7.3</td>
+<td>0</td>
+<td>121.9176016</td>
+<td>30.88743572</td>
+</tr>
+<tr>
+<td>33</td>
+<td>美食</td>
+<td>浦东新区</td>
+<td>4</td>
+<td>7.4</td>
+<td>7.2</td>
+<td>7.4</td>
+<td>0</td>
+<td>121.9170283</td>
+<td>30.88354151</td>
+</tr>
+<tr>
+<td>34</td>
+<td>海鲜</td>
+<td>浦东新区</td>
+<td>43</td>
+<td>7.3</td>
+<td>7.3</td>
+<td>7.4</td>
+<td>95</td>
+<td>121.9166172</td>
+<td>30.88732165</td>
+</tr>
+<tr>
+<td>35</td>
+<td>粤菜</td>
+<td>浦东新区</td>
+<td>0</td>
+<td>7.3</td>
+<td>7.2</td>
+<td>7.3</td>
+<td>0</td>
+<td>121.9166053</td>
+<td>30.88634623</td>
+</tr>
+<tr>
+<td>36</td>
+<td>海鲜</td>
+<td>浦东新区</td>
+<td>9</td>
+<td>7.4</td>
+<td>7.6</td>
+<td>7.6</td>
+<td>0</td>
+<td>121.9165933</td>
+<td>30.88731568</td>
+</tr>
+<tr>
+<td>37</td>
+<td>快餐</td>
+<td>浦东新区</td>
+<td>6</td>
+<td>7.7</td>
+<td>7.4</td>
+<td>7.7</td>
+<td>0</td>
+<td>121.9161286</td>
+<td>30.88655751</td>
+</tr>
+<tr>
+<td>38</td>
+<td>疆菜</td>
+<td>浦东新区</td>
+<td>4</td>
+<td>6.0</td>
+<td>6.0</td>
+<td>6.0</td>
+<td>0</td>
+<td>121.9161286</td>
+<td>30.88655751</td>
+</tr>
+<tr>
+<td>39</td>
+<td>美食</td>
+<td>浦东新区</td>
+<td>19</td>
+<td>7.0</td>
+<td>6.9</td>
+<td>7.0</td>
+<td>52</td>
+<td>121.9158999</td>
+<td>30.88454487</td>
+</tr>
+<tr>
+<td>40</td>
+<td>川菜</td>
+<td>浦东新区</td>
+<td>8</td>
+<td>7.2</td>
+<td>7.2</td>
+<td>7.3</td>
+<td>0</td>
+<td>121.9158867</td>
+<td>30.88721432</td>
+</tr>
+<tr>
+<td>41</td>
+<td>火锅</td>
+<td>浦东新区</td>
+<td>483</td>
+<td>8.4</td>
+<td>8.3</td>
+<td>8.4</td>
+<td>94</td>
+<td>121.9158867</td>
+<td>30.88721432</td>
+</tr>
+<tr>
+<td>42</td>
+<td>助餐</td>
+<td>浦东新区</td>
+<td>60</td>
+<td>7.0</td>
+<td>7.7</td>
+<td>7.6</td>
+<td>282</td>
+<td>121.9158867</td>
+<td>30.88721432</td>
+</tr>
+<tr>
+<td>43</td>
+<td>烧烤</td>
+<td>浦东新区</td>
+<td>0</td>
+<td>7.3</td>
+<td>7.2</td>
+<td>7.3</td>
+<td>0</td>
+<td>121.9158867</td>
+<td>30.88721432</td>
+</tr>
+<tr>
+<td>44</td>
+<td>美食</td>
+<td>浦东新区</td>
+<td>13</td>
+<td>7.5</td>
+<td>7.5</td>
+<td>7.5</td>
+<td>0</td>
+<td>121.9158867</td>
+<td>30.88721432</td>
+</tr>
+<tr>
+<td>45</td>
+<td>啡厅</td>
+<td>浦东新区</td>
+<td>166</td>
+<td>7.0</td>
+<td>7.6</td>
+<td>6.9</td>
+<td>81</td>
+<td>121.9158867</td>
+<td>30.88721432</td>
+</tr>
+<tr>
+<td>46</td>
+<td>助餐</td>
+<td>浦东新区</td>
+<td>25</td>
+<td>6.6</td>
+<td>7.1</td>
+<td>7.2</td>
+<td>77</td>
+<td>121.9157347</td>
+<td>30.88749229</td>
+</tr>
+<tr>
+<td>47</td>
+<td>龙虾</td>
+<td>浦东新区</td>
+<td>0</td>
+<td>7.3</td>
+<td>7.2</td>
+<td>7.3</td>
+<td>0</td>
+<td>121.9157347</td>
+<td>30.88749229</td>
+</tr>
+<tr>
+<td>48</td>
+<td>北菜</td>
+<td>浦东新区</td>
+<td>3</td>
+<td>7.2</td>
+<td>7.0</td>
+<td>7.2</td>
+<td>0</td>
+<td>121.9156478</td>
+<td>30.88716355</td>
+</tr>
+<tr>
+<td>49</td>
+<td>料理</td>
+<td>浦东新区</td>
+<td>2</td>
+<td>7.0</td>
+<td>7.0</td>
+<td>7.0</td>
+<td>39</td>
+<td>121.9156478</td>
+<td>30.88716355</td>
+</tr>
+<tr>
+<td>50</td>
+<td>西餐</td>
+<td>浦东新区</td>
+<td>5</td>
+<td>7.5</td>
+<td>7.5</td>
+<td>7.7</td>
+<td>0</td>
+<td>121.9156478</td>
+<td>30.88716355</td>
+</tr>
+</tbody></table>
+</article><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E5%8A%B3%E5%8A%A8%E6%95%99%E8%82%B2/">劳动教育</a><a class="post-meta__tags" href="/tags/Python/">Python</a><a class="post-meta__tags" href="/tags/%E6%95%B0%E6%8D%AE%E6%B8%85%E6%B4%97/">数据清洗</a></div><div class="post-share"><div class="social-share" data-image="/images/cover-python.jpg" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related full-width" href="/2026/12/26/leye-review/" title="《乐业中国·第二季》观影记录"><img class="cover" src="/images/cover-leye.jpg" onerror="onerror=null;src='/img/404.jpg'" alt="cover of next post"><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">《乐业中国·第二季》观影记录</div></div><div class="info-2"><div class="info-item-1">看《乐业中国·第二季》里的普通劳动者，理解机器替代不了的现场判断、专业手艺与劳动尊严。</div></div></div></a></nav></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2026 By 张子腾</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.3</a></span></div><div class="footer_custom_text">张子腾 · 劳动教育课程期末成果</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.3"></script><script src="/js/main.js?v=5.7.3"></script><div class="js-pjax"></div></div></body></html>

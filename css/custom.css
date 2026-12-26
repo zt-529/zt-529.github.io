@@ -1,0 +1,132 @@
+/* 劳动教育博客自定义样式 */
+.layout {
+  max-width: 1360px !important;
+}
+/* Python 数据实践文章单独全宽排版（front-matter 设置 aside: false 自动带 .hide-aside） */
+main#content-inner.layout.hide-aside {
+  max-width: 1760px !important;
+  width: 98% !important;
+}
+/* Python 全宽文章紧凑排版（仅作用于 .hide-aside 页面，不影响首页与影评） */
+body:has(main#content-inner.layout.hide-aside) #page-header.post-bg {
+  height: 260px !important;
+}
+main#content-inner.hide-aside #post {
+  padding-top: 22px !important;
+}
+main#content-inner.hide-aside #article-container h2 {
+  font-size: 21px !important;
+  line-height: 1.3 !important;
+  margin: 14px 0 8px !important;
+  padding-bottom: 4px !important;
+}
+main#content-inner.hide-aside #article-container h3 {
+  font-size: 17.5px !important;
+  line-height: 1.3 !important;
+  margin: 12px 0 6px !important;
+}
+main#content-inner.hide-aside #article-container p {
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  margin: 6px 0 !important;
+}
+main#content-inner.hide-aside #article-container li {
+  font-size: 14px !important;
+  line-height: 1.42 !important;
+  margin: 2px 0 !important;
+}
+main#content-inner.hide-aside #article-container figure.highlight,
+main#content-inner.hide-aside #article-container div.highlight {
+  margin: 6px 0 !important;
+}
+main#content-inner.hide-aside #article-container .highlight pre,
+main#content-inner.hide-aside #article-container .highlight .line,
+main#content-inner.hide-aside #article-container .highlight table td {
+  font-size: 11.5px !important;
+  line-height: 1.2 !important;
+}
+main#content-inner.hide-aside #article-container .highlight figcaption,
+main#content-inner.hide-aside #article-container .highlight .highlight-tools {
+  height: 24px !important;
+  line-height: 24px !important;
+  font-size: 11.5px !important;
+}
+.table-wrap table {
+  font-size: 11.5px !important;
+  border-collapse: collapse !important;
+  margin: 6px 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+.table-wrap th,
+.table-wrap td {
+  padding: 1.3px 5px !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+}
+
+@media screen and (min-width: 1200px) {
+  #page-header.full_page {
+    height: 320px !important;
+    background-position: center 86% !important;
+  }
+  #recent-posts.recent-posts {
+    margin-bottom: 10px !important;
+  }
+  #recent-posts .recent-post-item {
+    height: 198px !important;
+    margin-bottom: 20px !important;
+  }
+  #recent-posts .recent-post-item .post_cover,
+  #recent-posts .recent-post-item .post_cover .cover,
+  #recent-posts .recent-post-item .post_cover img {
+    height: 198px !important;
+  }
+  #recent-posts .recent-post-item .post_cover {
+    width: 310px !important;
+    flex: 0 0 310px !important;
+  }
+  #recent-posts .recent-post-item .post_info {
+    padding: 16px 24px !important;
+    flex: 1 !important;
+    height: 198px !important;
+    overflow: hidden !important;
+  }
+  #recent-posts .recent-post-item .article-title {
+    font-size: 20px !important;
+    line-height: 1.35 !important;
+    margin-bottom: 8px !important;
+  }
+  #recent-posts .recent-post-item .article-meta-wrap {
+    margin-bottom: 8px !important;
+    font-size: 12px !important;
+  }
+}
+
+#article-container .highlight pre {
+  font-size: 13px !important;
+  line-height: 1.35 !important;
+}
+#article-container > p > img:only-child {
+  display: block !important;
+  margin: 14px auto !important;
+  max-width: 1220px !important;
+}
+.article-sort-title {
+  font-size: 28px !important;
+}
+
+main#content-inner.hide-aside + * {}
+body:has(main#content-inner.layout.hide-aside) .post-copyright {
+  display: none !important;
+}
+body:has(main#content-inner.layout.hide-aside) #pagination,
+body:has(main#content-inner.layout.hide-aside) .pagination {
+  margin-top: 8px !important;
+  margin-bottom: 8px !important;
+  padding: 0 !important;
+}
+body:has(main#content-inner.layout.hide-aside) #footer {
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+}
